@@ -1,26 +1,21 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 import type { Note, Folder } from '../types';
+import { redirectIfSignedOut } from './auth';
 
 async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
-  const token = localStorage.getItem('token');
-  
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...options?.headers as Record<string, string>,
   };
-  
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  
+
+  // The estv_session cookie goes with it (single sign-on).
   const response = await fetch(`${API_BASE}${endpoint}`, {
     ...options,
     headers,
+    credentials: 'same-origin',
   });
-  
-  if (response.status === 401) {
-    localStorage.removeItem('token');
-    window.location.href = '/login';
+
+  if (await redirectIfSignedOut(response)) {
     throw new Error('Unauthorized');
   }
   

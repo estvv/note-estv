@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
 import dotenv from 'dotenv';
 import { initDatabase } from './db/index.js';
@@ -18,7 +17,6 @@ app.set('trust proxy', 2);
 
 initDatabase();
 
-app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 
 const limiter = rateLimit({
@@ -30,17 +28,12 @@ const limiter = rateLimit({
 });
 app.use('/api', limiter);
 
-const loginLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 5,
-  message: { success: false, error: 'Too many login attempts' }
-});
 
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
+  res.json({ status: 'ok', commit: process.env.APP_COMMIT || 'dev' });
 });
 
-app.use('/api/auth', loginLimiter, authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/notes', notesRoutes);
 app.use('/api/folders', foldersRoutes);
 app.use('/api/shared', sharedRoutes);
